@@ -256,7 +256,7 @@ jobs:
           xcode-version: "26"
       - uses: yasyf/homebrew-tap/.github/actions/prepare-app-build@19c3d5013032ad9c88f9a8f1170d1f366c19b8d9
         with:
-          go-version: 1.26.5
+          go-version: 1.26.11
           go-cache-dependency-path: go.sum
           brew-packages: |
             xcodegen
