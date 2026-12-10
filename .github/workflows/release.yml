@@ -13,14 +13,14 @@ concurrency:
 
 jobs:
   suite-pins:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     steps:
       - uses: actions/checkout@v7
       - name: Reject Go and Swift dependency skew
         run: .github/scripts/verify-suite-pins.sh
 
   verify-tag-on-main:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     steps:
       - uses: actions/checkout@v7
         with:
@@ -28,7 +28,7 @@ jobs:
       - uses: yasyf/homebrew-tap/.github/actions/verify-tag-on-main@2281a3ea884422db190de44fad65ce9bc08b19c4
 
   version:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     outputs:
       marketing: ${{ steps.derive.outputs.marketing }}
     steps:

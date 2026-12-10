@@ -23,7 +23,7 @@ concurrency:
 jobs:
   gate:
     if: github.event_name == 'schedule' && inputs.release != true
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 3
     permissions:
       contents: read
