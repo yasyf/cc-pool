@@ -246,31 +246,10 @@ jobs:
 
   widget-test:
     needs: [suite-pins, verify-tag-on-main]
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v7
-      # The widget links against the macOS 26 SDK (glass/archived-render tiles);
-      # the test build must match the release build's toolchain.
-      - uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: "26"
-      - uses: yasyf/homebrew-tap/.github/actions/prepare-app-build@19c3d5013032ad9c88f9a8f1170d1f366c19b8d9
-        with:
-          go-version: 1.26.11
-          go-cache-dependency-path: go.sum
-          brew-packages: |
-            xcodegen
-      - name: Test widget and File Provider logic
-        run: |
-          set -euo pipefail
-          cd widget
-          # project.yml wires configFiles: Version.xcconfig; release-app.yml writes
-          # a real one, so an unsigned test build only needs it to exist.
-          printf 'MARKETING_VERSION = 0.0.0\nCURRENT_PROJECT_VERSION = 1\n' > Version.xcconfig
-          xcodegen generate
-          xcodebuild -project CCPoolStatus.xcodeproj -scheme CCPoolStatus \
-            -configuration Debug -derivedDataPath build-tests build test \
-            CODE_SIGNING_ALLOWED=NO
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/macos.yml
 
   release-app:
     needs: [version, widget-test]
