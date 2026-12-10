@@ -70,72 +70,54 @@ jobs:
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "macos=$macos" >> "$GITHUB_OUTPUT"
 
-  suite-pins:
+  checks:
     needs: gate
     if: ${{ !cancelled() && needs.gate.outputs.run != 'false' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - id: checkout
+        uses: actions/checkout@v7
       - name: Reject Go and Swift dependency skew
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
           .github/scripts/verify-suite-pins_test.sh
           .github/scripts/verify-suite-pins.sh
       - name: Validate release workflow
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: bash .github/scripts/verify-release-workflow.sh
       - name: Verify formula service ownership
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: .github/scripts/assert-formula-service.sh
       - name: Test Homebrew package bootstrap
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: scripts/install_test.sh
-
-  lint:
-    needs: gate
-    if: ${{ !cancelled() && needs.gate.outputs.run != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v6
+      - id: setup-uv
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        uses: astral-sh/setup-uv@v8.2.0
+        with:
+          python-version: "3.13"
+      - name: Test capt-hook hooks
+        if: ${{ !cancelled() && steps.setup-uv.outcome == 'success' }}
+        run: uvx --isolated --python 3.13 'capt-hook>=12.74.0' test
+      - id: setup-go
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
           cache: true
       - name: Verify generated control wire identity
+        if: ${{ !cancelled() && steps.setup-go.outcome == 'success' }}
         run: go run ./internal/daemon/wirebuildgen -check
       - name: golangci-lint
+        if: ${{ !cancelled() && steps.setup-go.outcome == 'success' }}
         uses: golangci/golangci-lint-action@v9
         env:
           GOOS: darwin
         with:
           version: latest
-
-  hooks:
-    needs: gate
-    if: ${{ !cancelled() && needs.gate.outputs.run != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v8.2.0
-        with:
-          python-version: "3.13"
-      - name: Test capt-hook hooks
-        run: uvx --isolated --python 3.13 'capt-hook>=12.74.0' test
-
-  vuln:
-    needs: gate
-    if: ${{ !cancelled() && needs.gate.outputs.run != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: go.mod
-          cache: true
-      # GOOS scopes to the analysis only: set on the whole job it would make
-      # `go install` cross-compile govulncheck itself into a darwin_* subdir
-      # the runner can't exec (exit 127).
       - name: govulncheck
+        if: ${{ !cancelled() && steps.setup-go.outcome == 'success' }}
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@latest
           GOOS=darwin govulncheck ./...
