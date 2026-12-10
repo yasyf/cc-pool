@@ -65,6 +65,9 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      - name: Test Homebrew package bootstrap
+        run: scripts/install_test.sh
+
       - name: go vet
         run: go vet ./...
 
